@@ -1,114 +1,441 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Bantay Pilipinas - Citizen Issue Tracker</title>
-  
-  <!-- Leaflet CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  
-  <!-- Supabase JS Client -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bantay Pilipinas - Citizen Issue Tracker</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🇵🇭</text></svg>">
 
-  <!-- Cloudflare Turnstile API -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-  <style>
-    body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    #header { background: #0038a8; color: white; padding: 12px 20px; font-size: 18px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-    #map { height: calc(100vh - 48px); width: 100%; }
-    .popup-form { display: flex; flex-direction: column; gap: 8px; width: 230px; }
-    .popup-form label { font-size: 12px; font-weight: 600; color: #333; }
-    .popup-form input, .popup-form select, .popup-form button { padding: 8px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; }
-    .popup-form button { background-color: #ce1126; color: white; font-weight: bold; border: none; cursor: pointer; margin-top: 4px; }
-    .popup-form button:hover { background-color: #a80d1e; }
-  </style>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Cloudflare Turnstile API -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+
+        /* Header Navbar Overlay */
+        #header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 14px 24px;
+            box-sizing: border-box;
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Full Viewport Map */
+        #map {
+            height: 100vh;
+            width: 100%;
+            background: #121212;
+        }
+
+        /* Dark Mode Map Tile Filter */
+        .leaflet-tile-container img {
+            filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3);
+        }
+
+        /* Leaflet Controls Positioning */
+        .leaflet-top.leaflet-left {
+            top: 60px !important;
+            left: 12px !important;
+        }
+
+        .leaflet-bottom.leaflet-left {
+            margin-bottom: 240px;
+        }
+
+        /* Dark Popups */
+        .leaflet-popup-content-wrapper,
+        .leaflet-popup-tip {
+            background-color: #1e1e1e !important;
+            color: #e0e0e0 !important;
+            border: 1px solid #333;
+        }
+
+        .popup-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 310px;
+        }
+
+        .popup-form label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #bbb;
+        }
+
+        .popup-form input,
+        .popup-form textarea,
+        .popup-form select,
+        .popup-form button {
+            padding: 8px;
+            font-size: 13px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background-color: #2a2a2a;
+            color: #fff;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        .popup-form textarea {
+            resize: vertical;
+            min-height: 60px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .popup-form button {
+            background-color: #ce1126;
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .popup-form button:hover {
+            background-color: #a80d1e;
+        }
+
+        /* Bottom-Left Overview Panel */
+        #status-card {
+            position: absolute;
+            bottom: 24px;
+            left: 16px;
+            z-index: 1000;
+            width: 220px;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+            padding: 14px;
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            color: #e0e0e0;
+            pointer-events: auto;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #888;
+            letter-spacing: 0.5px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #2ecc71;
+            font-size: 11px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background-color: #2ecc71;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 6px #2ecc71;
+        }
+
+        .card-stat {
+            margin-top: 6px;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+
+        .card-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 10px 0;
+        }
+
+        .legend-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #ccc;
+            margin-bottom: 6px;
+        }
+
+        .legend-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: #bbb;
+        }
+
+        .color-box {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .hotline-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .hotline-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #bbb;
+        }
+
+        .hotline-item a {
+            color: #ef4444;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .hotline-item a:hover {
+            text-decoration: underline;
+        }
+
+        .disclaimer-text {
+            font-size: 10px;
+            color: #888;
+            line-height: 1.35;
+            margin: 0;
+        }
+    </style>
 </head>
+
 <body>
 
-  <div id="header">🇵🇭 Bantay Pilipinas</div>
-  <div id="map"></div>
+    <div id="header">
+        <span class="header-title">🇵🇭 Bantay Pilipinas</span>
+    </div>
 
-  <!-- Leaflet JS -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    // --- 1. CONFIGURATION ---
-    const SUPABASE_URL = 'https://hkjfnjlffbhcdvwcoves.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_S_OcSVaPQ6uu3AgO9uLz1w_TRsKPoJX'; // Keep your full publishable key here
-    const TURNSTILE_SITE_KEY = '0x4AAAAAAEguN5Irq-GdLWTW'; // Your generated Turnstile Site Key
+    <!-- Bottom-Left Status & Legend Panel -->
+    <div id="status-card">
+        <div class="card-header">
+            <span>SYSTEM OVERVIEW</span>
+            <span class="status-indicator"><span class="status-dot"></span> Live</span>
+        </div>
 
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        <div class="card-stat">
+            <div class="stat-number" id="total-reports">0</div>
+            <div class="stat-label">Total Active Reports</div>
+        </div>
 
-    const levelColors = {
-      1: '#2ecc71', // Green - Minor
-      2: '#3498db', // Blue - Moderate
-      3: '#f1c40f', // Yellow - Serious
-      4: '#e67e22', // Orange - Severe
-      5: '#e74c3c'  // Red - Critical
-    };
+        <div class="card-divider"></div>
 
-    // --- 2. INPUT SANITIZATION FUNCTION (Prevents XSS Attacks) ---
-    function sanitizeHTML(str) {
-      const temp = document.createElement('div');
-      temp.textContent = str;
-      return temp.innerHTML;
-    }
+        <div class="legend-title">Severity Legend</div>
+        <div class="legend-grid">
+            <div class="legend-item"><span class="color-box" style="background:#2ecc71;"></span> 1 - Minor</div>
+            <div class="legend-item"><span class="color-box" style="background:#3498db;"></span> 2 - Moderate</div>
+            <div class="legend-item"><span class="color-box" style="background:#f1c40f;"></span> 3 - Serious</div>
+            <div class="legend-item"><span class="color-box" style="background:#e67e22;"></span> 4 - Severe</div>
+            <div class="legend-item"><span class="color-box" style="background:#e74c3c;"></span> 5 - Critical</div>
+        </div>
 
-    // --- 3. MAP INITIALIZATION (Centered on PH) ---
-    const map = L.map('map').setView([12.8797, 121.7740], 6);
+        <div class="card-divider"></div>
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors'
-    }).addTo(map);
+        <!-- Emergency Hotlines Section -->
+        <div class="legend-title">🚨 Emergency Hotlines</div>
+        <div class="hotline-list">
+            <div class="hotline-item"><span>National Emergency:</span> <a href="tel:911">911</a></div>
+            <div class="hotline-item"><span>NDRRMC:</span> <a href="tel:0289111406">(02) 8911-1406</a></div>
+            <div class="hotline-item"><span>Red Cross:</span> <a href="tel:143">143</a></div>
+            <div class="hotline-item"><span>PNP:</span> <a href="tel:117">117</a></div>
+        </div>
 
-    // --- 4. FETCH AND DISPLAY EXISTING PINS ---
-    async function fetchReports() {
-      const { data, error } = await supabaseClient.from('issue_reports').select('*');
-      if (error) {
-        console.error('Error fetching reports:', error);
-        return;
-      }
+        <div class="card-divider"></div>
 
-      data.forEach(report => {
-        renderMarker(report);
-      });
-    }
+        <!-- Disclaimer Section -->
+        <div class="legend-title">ℹ️ Disclaimer</div>
+        <p class="disclaimer-text">
+            This platform is an independent citizen initiative and is <strong>not affiliated with or operated by the
+                Government of the Philippines</strong>. It serves to visualize civic issues and community concerns
+            nationwide.
+        </p>
+    </div>
 
-    function renderMarker(report) {
-      const color = levelColors[report.level] || '#95a5a6';
-      const cleanIssue = sanitizeHTML(report.issue);
+    <div id="map"></div>
 
-      const marker = L.circleMarker([report.latitude, report.longitude], {
-        color: color,
-        fillColor: color,
-        fillOpacity: 0.85,
-        radius: 9
-      }).addTo(map);
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // --- 1. CONFIGURATION ---
+        const SUPABASE_URL = 'https://hkjfnjlffbhcdvwcoves.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_S_OcSVaPQ6uu3AgO9uLz1w_TRsKPoJX';
+        const TURNSTILE_SITE_KEY = '0x4AAAAAAEguN5Irq-GdLWTW';
 
-      marker.bindPopup(`
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Banned Words List (English & Filipino/Tagalog)
+        const BANNED_WORDS = [
+            "fuck", "shit", "bitch", "asshole", "cunt", "bastard", "dick", "pussy",
+            "gago", "tanga", "bobo", "putangina", "tangina", "ulol", "puta",
+            "inutil", "tarantado", "leche", "kupal", "pakyo", "buwisit", "gaga"
+        ];
+
+        function containsProfanity(text) {
+            if (!text) return false;
+            const cleanText = text.toLowerCase();
+            return BANNED_WORDS.some(word => {
+                const regex = new RegExp(`\\b${word}\\b`, 'i');
+                return regex.test(cleanText);
+            });
+        }
+
+        const levelColors = {
+            1: '#2ecc71', // Green - Minor
+            2: '#3498db', // Blue - Moderate
+            3: '#f1c40f', // Yellow - Serious
+            4: '#e67e22', // Orange - Severe
+            5: '#e74c3c'  // Red - Critical
+        };
+
+        // --- 2. INPUT SANITIZATION & DATE FORMATTING ---
+        function sanitizeHTML(str) {
+            const temp = document.createElement('div');
+            temp.textContent = str;
+            return temp.innerHTML;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // --- 3. MAP INITIALIZATION & GEOLOCATION ---
+        const map = L.map('map').setView([12.8797, 121.7740], 6);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        map.locate({ setView: true, maxZoom: 16 });
+
+        map.on('locationfound', function (e) {
+            L.circle(e.latlng, {
+                radius: e.accuracy / 2,
+                color: '#1d4ed8',
+                fillColor: '#3b82f6',
+                fillOpacity: 0.2
+            }).addTo(map);
+        });
+
+        map.on('locationerror', function (e) {
+            console.warn("Geolocation permission denied. Showing default map view.");
+        });
+
+        // --- 4. FETCH AND DISPLAY EXISTING PINS ---
+        async function fetchReports() {
+            const { data, error } = await supabaseClient.from('issue_reports').select('*');
+            if (error) {
+                console.error('Error fetching reports:', error);
+                return;
+            }
+
+            // Update panel counter
+            document.getElementById('total-reports').textContent = data.length;
+
+            data.forEach(report => {
+                renderMarker(report);
+            });
+        }
+
+        function renderMarker(report) {
+            const color = levelColors[report.level] || '#95a5a6';
+            const cleanIssue = sanitizeHTML(report.issue);
+            const formattedDate = formatDate(report.created_at);
+
+            const marker = L.circleMarker([report.latitude, report.longitude], {
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.85,
+                radius: 9
+            }).addTo(map);
+
+            marker.bindPopup(`
         <div style="font-family: sans-serif;">
           <h4 style="margin: 0 0 6px 0; color: #111;">${cleanIssue}</h4>
           <p style="margin: 2px 0; font-size: 13px;"><strong>Years Unresolved:</strong> ${report.years}</p>
           <p style="margin: 2px 0; font-size: 13px; color: ${color}; font-weight: bold;"><strong>Severity Level:</strong> ${report.level}/5</p>
+          <p style="margin: 4px 0 0 0; font-size: 11px; color: #888;"><strong>Date Reported:</strong> ${formattedDate}</p>
         </div>
       `);
-    }
+        }
 
-    // --- 5. HANDLE NEW PIN SUBMISSION ---
-    map.on('click', function(e) {
-      const lat = e.latlng.lat;
-      const lng = e.latlng.lng;
+        // --- 5. HANDLE NEW PIN SUBMISSION ---
+        map.on('click', function (e) {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
 
-      const formHtml = `
+            const formHtml = `
         <div class="popup-form">
-          <h4 style="margin:0 0 4px 0; font-size: 14px;">Report Issue Here</h4>
+          <h4 style="margin:0 0 4px 0; font-size: 14px;">🔴 Report Issue Here</h4>
           
           <label>Issue Description:</label>
-          <input type="text" id="issue" placeholder="e.g. Unfinished road project" required />
+          <textarea id="issue" rows="3" placeholder="Example: Unfinished road project" required></textarea>
           
           <label>Years Ongoing:</label>
-          <input type="number" id="years" placeholder="e.g. 2" min="0" required />
+          <input type="number" id="years" placeholder="e.g. 2" min="0" step="1" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required />
           
           <label>Severity Level (1-5):</label>
           <select id="level">
@@ -119,67 +446,76 @@
             <option value="5">5 - Critical</option>
           </select>
           
-          <!-- Cloudflare Turnstile Widget -->
-          <div class="cf-turnstile" data-sitekey="${TURNSTILE_SITE_KEY}" data-theme="light"></div>
+          <div class="cf-turnstile" data-sitekey="${TURNSTILE_SITE_KEY}" data-theme="dark"></div>
 
           <button onclick="saveReport(${lat}, ${lng})">Submit Report</button>
         </div>
       `;
 
-      L.popup()
-        .setLatLng(e.latlng)
-        .setContent(formHtml)
-        .openOn(map);
+            L.popup()
+                .setLatLng(e.latlng)
+                .setContent(formHtml)
+                .openOn(map);
 
-      // Render CAPTCHA widget dynamically inside the popup
-      setTimeout(() => {
-        if (window.turnstile) {
-          turnstile.render('.cf-turnstile');
+            setTimeout(() => {
+                if (window.turnstile) {
+                    turnstile.render('.cf-turnstile');
+                }
+            }, 100);
+        });
+
+        async function saveReport(lat, lng) {
+            const rawIssue = document.getElementById('issue').value.trim();
+            const years = document.getElementById('years').value;
+            const level = document.getElementById('level').value;
+            const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value;
+
+            if (!rawIssue || !years) {
+                alert("Please fill in all fields.");
+                return;
+            }
+
+            // Profanity Filter Check
+            if (containsProfanity(rawIssue)) {
+                alert("Please remove inappropriate language or profanity before submitting your report.");
+                return;
+            }
+
+            if (!turnstileToken) {
+                alert("Please complete the CAPTCHA verification.");
+                return;
+            }
+
+            const sanitizedIssue = sanitizeHTML(rawIssue);
+            const createdAt = new Date().toISOString();
+
+            const { data, error } = await supabaseClient
+                .from('issue_reports')
+                .insert([{
+                    latitude: lat,
+                    longitude: lng,
+                    issue: sanitizedIssue,
+                    years: parseInt(years),
+                    level: parseInt(level),
+                    created_at: createdAt
+                }])
+                .select();
+
+            if (error) {
+                alert('Failed to save pin: ' + error.message);
+            } else {
+                renderMarker(data[0]);
+                map.closePopup();
+
+                // Dynamically increment counter
+                const countElem = document.getElementById('total-reports');
+                countElem.textContent = parseInt(countElem.textContent || '0', 10) + 1;
+            }
         }
-      }, 100);
-    });
 
-    async function saveReport(lat, lng) {
-      const rawIssue = document.getElementById('issue').value.trim();
-      const years = document.getElementById('years').value;
-      const level = document.getElementById('level').value;
-
-      // Check Turnstile token
-      const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value;
-
-      if (!rawIssue || !years) {
-        alert("Please fill in all fields.");
-        return;
-      }
-
-      if (!turnstileToken) {
-        alert("Please complete the CAPTCHA verification.");
-        return;
-      }
-
-      const sanitizedIssue = sanitizeHTML(rawIssue);
-
-      const { data, error } = await supabaseClient
-        .from('issue_reports')
-        .insert([{ 
-          latitude: lat, 
-          longitude: lng, 
-          issue: sanitizedIssue, 
-          years: parseInt(years), 
-          level: parseInt(level) 
-        }])
-        .select();
-
-      if (error) {
-        alert('Failed to save pin: ' + error.message);
-      } else {
-        renderMarker(data[0]);
-        map.closePopup();
-      }
-    }
-
-    // Load existing pins on page startup
-    fetchReports();
-  </script>
+        // Initialize map pins on load
+        fetchReports();
+    </script>
 </body>
+
 </html>
