@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Bantay Pilipinas - Citizen Issue Tracker</title>
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🇵🇭</text></svg>">
@@ -68,15 +68,11 @@
 
         /* Leaflet Controls Positioning */
         .leaflet-top.leaflet-left {
-            top: 60px !important;
+            top: 65px !important;
             left: 12px !important;
         }
 
-        .leaflet-bottom.leaflet-left {
-            margin-bottom: 240px;
-        }
-
-        /* Dark Popups */
+        /* Dark Popups & Responsive Layout */
         .leaflet-popup-content-wrapper,
         .leaflet-popup-tip {
             background-color: #1e1e1e !important;
@@ -84,11 +80,17 @@
             border: 1px solid #333;
         }
 
+        .leaflet-popup-content {
+            margin: 12px;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+
         .popup-form {
             display: flex;
             flex-direction: column;
             gap: 8px;
-            width: 310px;
+            width: 290px;
         }
 
         .popup-form label {
@@ -113,7 +115,7 @@
 
         .popup-form textarea {
             resize: vertical;
-            min-height: 60px;
+            min-height: 50px;
             white-space: pre-wrap;
             word-wrap: break-word;
         }
@@ -141,14 +143,18 @@
             max-height: calc(100vh - 120px);
             overflow-y: auto;
             padding: 14px;
-            background: rgba(30, 30, 30, 0.85);
+            background: rgba(30, 30, 30, 0.9);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 8px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
             color: #e0e0e0;
-            pointer-events: auto;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .toggle-card-btn {
+            display: none;
         }
 
         .card-header {
@@ -258,6 +264,55 @@
             line-height: 1.35;
             margin: 0;
         }
+
+        /* --- MOBILE RESPONSIVE MEDIA QUERIES --- */
+        @media (max-width: 768px) {
+            #header {
+                padding: 10px 16px;
+            }
+
+            .header-title {
+                font-size: 16px;
+            }
+
+            .leaflet-top.leaflet-left {
+                top: 55px !important;
+                left: 8px !important;
+            }
+
+            .popup-form {
+                width: 100%;
+                max-width: 250px;
+            }
+
+            .cf-turnstile {
+                transform: scale(0.85);
+                transform-origin: 0 0;
+            }
+
+            #status-card {
+                bottom: 12px;
+                left: 12px;
+                right: 12px;
+                width: auto;
+                max-height: 60vh;
+                z-index: 1001;
+            }
+
+            #status-card.collapsed .card-body {
+                display: none;
+            }
+
+            .toggle-card-btn {
+                display: inline-block;
+                background: none;
+                border: none;
+                color: #fff;
+                font-size: 14px;
+                cursor: pointer;
+                padding: 0;
+            }
+        }
     </style>
 </head>
 
@@ -268,48 +323,51 @@
     </div>
 
     <!-- Bottom-Left Status & Legend Panel -->
-    <div id="status-card">
+    <div id="status-card" class="collapsed">
         <div class="card-header">
             <span>SYSTEM OVERVIEW</span>
-            <span class="status-indicator"><span class="status-dot"></span> Live</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="status-indicator"><span class="status-dot"></span> Live</span>
+                <button class="toggle-card-btn" onclick="toggleStatusCard()" id="toggle-btn">▼</button>
+            </div>
         </div>
 
-        <div class="card-stat">
-            <div class="stat-number" id="total-reports">0</div>
-            <div class="stat-label">Total Active Reports</div>
+        <div class="card-body">
+            <div class="card-stat">
+                <div class="stat-number" id="total-reports">0</div>
+                <div class="stat-label">Total Active Reports</div>
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div class="legend-title">Severity Legend</div>
+            <div class="legend-grid">
+                <div class="legend-item"><span class="color-box" style="background:#2ecc71;"></span> 1 - Minor</div>
+                <div class="legend-item"><span class="color-box" style="background:#3498db;"></span> 2 - Moderate</div>
+                <div class="legend-item"><span class="color-box" style="background:#f1c40f;"></span> 3 - Serious</div>
+                <div class="legend-item"><span class="color-box" style="background:#e67e22;"></span> 4 - Severe</div>
+                <div class="legend-item"><span class="color-box" style="background:#e74c3c;"></span> 5 - Critical</div>
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div class="legend-title">🚨 Emergency Hotlines</div>
+            <div class="hotline-list">
+                <div class="hotline-item"><span>National Emergency:</span> <a href="tel:911">911</a></div>
+                <div class="hotline-item"><span>NDRRMC:</span> <a href="tel:0289111406">(02) 8911-1406</a></div>
+                <div class="hotline-item"><span>Red Cross:</span> <a href="tel:143">143</a></div>
+                <div class="hotline-item"><span>PNP:</span> <a href="tel:117">117</a></div>
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div class="legend-title">ℹ️ Disclaimer</div>
+            <p class="disclaimer-text">
+                This platform is an independent citizen initiative and is <strong>not affiliated with or operated by the
+                    Government of the Philippines</strong>. It serves to visualize civic issues and community concerns
+                nationwide.
+            </p>
         </div>
-
-        <div class="card-divider"></div>
-
-        <div class="legend-title">Severity Legend</div>
-        <div class="legend-grid">
-            <div class="legend-item"><span class="color-box" style="background:#2ecc71;"></span> 1 - Minor</div>
-            <div class="legend-item"><span class="color-box" style="background:#3498db;"></span> 2 - Moderate</div>
-            <div class="legend-item"><span class="color-box" style="background:#f1c40f;"></span> 3 - Serious</div>
-            <div class="legend-item"><span class="color-box" style="background:#e67e22;"></span> 4 - Severe</div>
-            <div class="legend-item"><span class="color-box" style="background:#e74c3c;"></span> 5 - Critical</div>
-        </div>
-
-        <div class="card-divider"></div>
-
-        <!-- Emergency Hotlines Section -->
-        <div class="legend-title">🚨 Emergency Hotlines</div>
-        <div class="hotline-list">
-            <div class="hotline-item"><span>National Emergency:</span> <a href="tel:911">911</a></div>
-            <div class="hotline-item"><span>NDRRMC:</span> <a href="tel:0289111406">(02) 8911-1406</a></div>
-            <div class="hotline-item"><span>Red Cross:</span> <a href="tel:143">143</a></div>
-            <div class="hotline-item"><span>PNP:</span> <a href="tel:117">117</a></div>
-        </div>
-
-        <div class="card-divider"></div>
-
-        <!-- Disclaimer Section -->
-        <div class="legend-title">ℹ️ Disclaimer</div>
-        <p class="disclaimer-text">
-            This platform is an independent citizen initiative and is <strong>not affiliated with or operated by the
-                Government of the Philippines</strong>. It serves to visualize civic issues and community concerns
-            nationwide.
-        </p>
     </div>
 
     <div id="map"></div>
@@ -324,7 +382,6 @@
 
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Banned Words List (English & Filipino/Tagalog)
         const BANNED_WORDS = [
             "fuck", "shit", "bitch", "asshole", "cunt", "bastard", "dick", "pussy",
             "gago", "tanga", "bobo", "putangina", "tangina", "ulol", "puta",
@@ -341,14 +398,20 @@
         }
 
         const levelColors = {
-            1: '#2ecc71', // Green - Minor
-            2: '#3498db', // Blue - Moderate
-            3: '#f1c40f', // Yellow - Serious
-            4: '#e67e22', // Orange - Severe
-            5: '#e74c3c'  // Red - Critical
+            1: '#2ecc71',
+            2: '#3498db',
+            3: '#f1c40f',
+            4: '#e67e22',
+            5: '#e74c3c'
         };
 
-        // --- 2. INPUT SANITIZATION & DATE FORMATTING ---
+        function toggleStatusCard() {
+            const card = document.getElementById('status-card');
+            const btn = document.getElementById('toggle-btn');
+            card.classList.toggle('collapsed');
+            btn.textContent = card.classList.contains('collapsed') ? '▲' : '▼';
+        }
+
         function sanitizeHTML(str) {
             const temp = document.createElement('div');
             temp.textContent = str;
@@ -359,6 +422,11 @@
             if (!dateStr) return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             const date = new Date(dateStr);
             return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // Initialize Card State based on Screen Width
+        if (window.innerWidth > 768) {
+            document.getElementById('status-card').classList.remove('collapsed');
         }
 
         // --- 3. MAP INITIALIZATION & GEOLOCATION ---
@@ -392,7 +460,6 @@
                 return;
             }
 
-            // Update panel counter
             document.getElementById('total-reports').textContent = data.length;
 
             data.forEach(report => {
@@ -452,7 +519,10 @@
         </div>
       `;
 
-            L.popup()
+            // Auto-center map on mobile when popup opens so it stays in view
+            map.panTo(e.latlng);
+
+            L.popup({ autoPanPadding: [20, 70] })
                 .setLatLng(e.latlng)
                 .setContent(formHtml)
                 .openOn(map);
@@ -475,7 +545,6 @@
                 return;
             }
 
-            // Profanity Filter Check
             if (containsProfanity(rawIssue)) {
                 alert("Please remove inappropriate language or profanity before submitting your report.");
                 return;
@@ -507,13 +576,11 @@
                 renderMarker(data[0]);
                 map.closePopup();
 
-                // Dynamically increment counter
                 const countElem = document.getElementById('total-reports');
                 countElem.textContent = parseInt(countElem.textContent || '0', 10) + 1;
             }
         }
 
-        // Initialize map pins on load
         fetchReports();
     </script>
 </body>
